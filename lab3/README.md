@@ -15,54 +15,60 @@
 1. **Операция двумерной свёртки (2D Convolution):**
    Преобразование входного тензора признаков $X \in \mathbb{R}^{C_{\text{in}} \times H \times W}$ в выходную карту с помощью обучаемых ядер (фильтров) $K \in \mathbb{R}^{C_{\text{out}} \times C_{\text{in}} \times k_h \times k_w}$:
 
-   $$
-   (X * K)_c(i, j) = \sum_{m=0}^{C_{\text{in}}-1} \sum_{u=0}^{k_h-1} \sum_{v=0}^{k_w-1} X_m(i + u, j + v) \cdot K_c(m, u, v) + b_c
-   $$
+```math
+Y_c(i,j) = \sum_{m=0}^{C_{\mathrm{in}}-1}
+            \sum_{u=0}^{k_h-1}
+            \sum_{v=0}^{k_w-1}
+            X_m(i+u,j+v)\,K_{c,m}(u,v) + b_c
+```
 
    Свойство разделения весов гарантирует эквивариантность к сдвигу (*translation equivariance*): один и тот же детектор границ, формы или текстуры кожуры сканирует всё поле изображения.
 
 2. **Нелинейная функция активации (ReLU):**
 
-   $$
-   f(x) = \max(0, x)
-   $$
+```math
+f(x) = \max(0,x)
+```
 
    Вносит нелинейность в модель, позволяя разделять сложные нелинейные границы классов, и предотвращает затухание градиентов (*vanishing gradient*).
 
 3. **Пространственный пулинг (Max Pooling и Adaptive Average Pooling):**
    * **Max Pooling:** выделяет доминирующий признак в окне $s \times s$, снижая размерность и обеспечивая локальную инвариантность к сдвигам:
-     $$
-     P(i, j) = \max_{u \in [0, s-1], v \in [0, s-1]} X(i \cdot s + u, j \cdot s + v)
-     $$
+```math
+P(i,j) = \max_{\substack{0 \le u < s \\ 0 \le v < s}}
+X(i \cdot s + u, j \cdot s + v)
+```
    * **Adaptive Average Pooling:** усредняет карту признаков любого разрешения до фиксированного выходного размера $H_{\text{out}} \times W_{\text{out}}$ (например, $4 \times 4$ или $1 \times 1$):
-     $$
-     y_c = \frac{1}{H \times W} \sum_{i=1}^{H} \sum_{j=1}^{W} X_c(i, j)
-     $$
+```math
+y_c = \frac{1}{H W}\sum_{i=1}^{H}\sum_{j=1}^{W}X_c(i,j)
+```
 
 4. **Пакетная нормализация (Batch Normalization):**
    Нормирует активации внутри каждого мини-батча:
 
-   $$
-   \hat{x} = \frac{x - \mu_B}{\sqrt{\sigma_B^2 + \epsilon}}, \quad y = \gamma \hat{x} + \beta
-   $$
+```math
+\hat{x} = \frac{x-\mu_B}{\sqrt{\sigma_B^2+\varepsilon}},
+\qquad y = \gamma\hat{x}+\beta
+```
 
    Стабилизирует распределение сигналов между слоями и ускоряет сходимость обучения.
 
 5. **Регуляризация Dropout и полносвязный слой (`Linear`):**
    * **Dropout:** случайное обнуление нейронов с вероятностью $p = 0.4$ во время обучения для борьбы с переобучением:
-     $$
-     r_j \sim \text{Bernoulli}(1 - p), \quad \tilde{y} = r \odot y
-     $$
+```math
+r_j \sim \operatorname{Bernoulli}(1-p),
+\qquad \tilde{y}=r\odot y
+```
    * **Полносвязный слой (`Linear`):** линейное преобразование выпрямленного (`Flatten`) вектора признаков $\mathbf{x}$ в вектор логитов классов:
-     $$
-     \mathbf{y} = \mathbf{x} \mathbf{W}^T + \mathbf{b}
-     $$
+```math
+\mathbf{y}=\mathbf{x}\mathbf{W}^{\mathsf T}+\mathbf{b}
+```
 
 6. **Transfer Learning и архитектура ResNet-18:**
    В глубоких сетях применяется остаточное обучение (*Residual Learning*), где блоки вычисляют поправку к входному сигналу:
-   $$
-   \mathbf{y} = \mathcal{F}(\mathbf{x}) + \mathbf{x}
-   $$
+```math
+\mathbf{y}=\mathcal{F}(\mathbf{x})+\mathbf{x}
+```
    Прямой проброс сигнала (*skip-connection*) решает проблему деградации градиентов. Использование весов, предобученных на датасете **ImageNet** (1.4 млн реальных изображений), позволяет перенести готовые фильтры текстур и форм на новую задачу.
 
 ---
@@ -70,9 +76,12 @@
 ### 1.2. Функция потерь и метрики качества
 
 * **Кросс-энтропия (Cross-Entropy Loss):**
-  $$
-  \mathcal{L}_{\text{CE}} = - \sum_{c=1}^{C} y_c \log\left(\frac{e^{z_c}}{\sum_{j=1}^{C} e^{z_j}}\right)
-  $$
+
+```math
+\mathcal{L}_{\mathrm{CE}}
+=-\sum_{c=1}^{C}y_c
+\log\left(\frac{e^{z_c}}{\sum_{j=1}^{C}e^{z_j}}\right)
+```
 * **Метрики оценки качества классификации:**
   * **Accuracy:** доля верно распознанных изображений: $\text{Acc} = \frac{TP + TN}{TP + TN + FP + FN}$
   * **Precision (Точность):** доля истинных срабатываний среди всех предсказаний класса: $\text{Precision} = \frac{TP}{TP + FP}$
