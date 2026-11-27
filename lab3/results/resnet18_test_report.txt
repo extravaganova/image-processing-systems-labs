@@ -1,0 +1,9 @@
+              precision    recall  f1-score   support
+
+       apple     0.9412    1.0000    0.9697        16
+      banana     1.0000    1.0000    1.0000        11
+      orange     1.0000    0.9714    0.9855        35
+
+    accuracy                         0.9839        62
+   macro avg     0.9804    0.9905    0.9851        62
+weighted avg     0.9848    0.9839    0.9840        62
